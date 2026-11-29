@@ -14,3 +14,4 @@
 - 2026-11-23 | EC2 Instance type | i-00e5148840f434793 t3.large → t3.small, 서버 안에 /swapfile 2GB 추가 | 월 ~$60 → ~$19
 - 2026-11-23 | DLM 보관 | policy-0ac2ccf6219a58be8 7일 → 3일 | 월 ~$4 → ~$1
 - (하지 않음) 디스크 80→30GB 축소 — OS 디스크라 새 서버 구성이 필요, 절감 ~$5/월로 보류
+- 2026-11-29 18:40 | 배포 | 함수 skyzai-bridge (세션 발급이 겹칠 때 재발급·재확인) | SSM Run Command, S3 deploy/skyzai-bridge-20261129/index.ts, 서버 백업 /opt/skynet/skyzai-bridge.index.ts.bak-20261129

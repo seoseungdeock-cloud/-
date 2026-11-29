@@ -89,16 +89,25 @@ async function ensureUser(admin: Admin, m: Member): Promise<{ id: string; loginI
   return { id: userId, loginId };
 }
 
-/** 그 사람의 세션 — 일회용 로그인 토큰을 만들어 바로 확인하면 access_token 이 나온다 (앱의 verifyOtp 와 같은 길). */
+/** 그 사람의 세션 — 일회용 로그인 토큰을 만들어 바로 확인하면 access_token 이 나온다 (앱의 verifyOtp 와 같은 길).
+ *
+ * 일회용 토큰은 사람마다 하나뿐이라, 같은 사람의 발급이 겹치면(SKYZAI 서버 두 대·여러 화면의 동시 요청·앱 로그인과 겹침)
+ * 나중에 만든 토큰이 앞의 것을 지워 앞 요청의 확인이 실패한다. 2026-11-29 운영에서 2건 동시 → 1건 실패로 확인.
+ * 확인이 실패하면 잠깐(매번 다른 길이로) 쉬고 토큰을 새로 만들어 다시 확인한다 — 쉬는 길이가 달라 겹침이 풀린다. */
+const SESSION_TRIES = 4;
 async function sessionFor(admin: Admin, loginId: string) {
   const email = `${loginId}@${LOGIN_DOMAIN}`;
-  const { data: link, error: le } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-  const tokenHash = link?.properties?.hashed_token;
-  if (le || !tokenHash) { console.error('[skyzai-bridge] generateLink', le?.message); return null; }
   const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await anon.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
-  if (error || !data.session) { console.error('[skyzai-bridge] verifyOtp', error?.message); return null; }
-  return { access_token: data.session.access_token, expires_at: data.session.expires_at ?? null };
+  for (let n = 1; n <= SESSION_TRIES; n++) {
+    const { data: link, error: le } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    const tokenHash = link?.properties?.hashed_token;
+    if (le || !tokenHash) { console.error('[skyzai-bridge] generateLink', le?.message); return null; }
+    const { data, error } = await anon.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+    if (!error && data.session) return { access_token: data.session.access_token, expires_at: data.session.expires_at ?? null };
+    console.error(`[skyzai-bridge] verifyOtp (${n}/${SESSION_TRIES})`, error?.message);
+    if (n < SESSION_TRIES) await new Promise((r) => setTimeout(r, 80 * n + Math.random() * 250 * n));
+  }
+  return null;
 }
 
 Deno.serve(async (req) => {
