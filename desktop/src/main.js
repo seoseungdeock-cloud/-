@@ -6,7 +6,7 @@ const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, Notificatio
 const path = require('node:path');
 const fs = require('node:fs');
 
-const DEFAULT_URL = 'https://seoseungdeock-cloud.github.io/-/';
+const DEFAULT_URL = 'https://d3vlln9kgzuns9.cloudfront.net/';
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
 

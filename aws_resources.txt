@@ -15,3 +15,10 @@
 - 2026-11-23 | DLM 보관 | policy-0ac2ccf6219a58be8 7일 → 3일 | 월 ~$4 → ~$1
 - (하지 않음) 디스크 80→30GB 축소 — OS 디스크라 새 서버 구성이 필요, 절감 ~$5/월로 보류
 - 2026-11-29 18:40 | 배포 | 함수 skyzai-bridge (세션 발급이 겹칠 때 재발급·재확인) | SSM Run Command, S3 deploy/skyzai-bridge-20261129/index.ts, 서버 백업 /opt/skynet/skyzai-bridge.index.ts.bak-20261129
+
+## 2026-11-24 — 웹을 AWS(S3 + CloudFront)로 (운영 웹이 GitHub Pages 의 10/22 옛 버전에 머물러 있던 것)
+- 2026-11-24 | S3 Bucket | skynet-web-219028344147 (ap-northeast-2, 비공개, AES256, 태그 Name=skynet-web) | 웹 정적 파일
+- 2026-11-24 | CloudFront Origin Access Control | skynet-web-oac / E3EWQ5WA9MT3MZ | CloudFront 만 버킷을 읽도록
+- 2026-11-24 | CloudFront Distribution | E2NTYXJ7GBG1S5 / d3vlln9kgzuns9.cloudfront.net (PriceClass_200, 기본 인증서, 403·404 → /index.html) | 운영 웹 주소
+- 2026-11-24 | S3 Bucket Policy | skynet-web-219028344147 — cloudfront.amazonaws.com 에 GetObject (SourceArn = 위 배포) |
+- 배포: scripts/deploy-web-cloudfront.sh

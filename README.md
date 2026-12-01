@@ -16,7 +16,7 @@
 움직임은 모두 `src/ui/motion.tsx`(react-native-reanimated)의 부품(Appear·Press·Pop·Slide·Fade)만 씁니다. 고르기 부품(칩·세그먼트)은 `src/ui/segments.tsx`.
 이 문서는 개발팀 인수인계용입니다. 비밀 키 값은 이 저장소에 없고, 이름만 적어 두었습니다.
 
-- 운영 웹: https://seoseungdeock-cloud.github.io/-/ (GitHub Pages, `gh-pages` 가지)
+- 운영 웹: https://d3vlln9kgzuns9.cloudfront.net (AWS S3 + CloudFront, 2026-11-24부터). 이전 주소 https://seoseungdeock-cloud.github.io/-/ (GitHub Pages) 에는 2026-10-22 옛 버전이 남아 있고 옛 Supabase 클라우드를 바라봅니다 — 쓰지 않습니다
 - 서버: **회사 AWS 계정(서울)에 직접 설치한 Supabase** — `https://skynet-api.skyzkorea.net` (EC2 `skynet-supabase`, 2026-11-16부터). 자세한 것은 아래 「서버(Supabase) 운영」.
   옛 Supabase 클라우드 프로젝트 `jzhzroexavltxrrjcbfa` 는 대륜톡 시절 데이터를 가지고 있으며, 옮기기 전까지는 그대로 둡니다.
 - 기본 가지: `main`
@@ -173,6 +173,7 @@ DAERYUNTOP_DB_URL='postgresql://계정:비밀번호@호스트:5432/디비' bash 
 | 디스크 | 80GB gp3 (OS 디스크와 같은 볼륨) | ~$8 | 사용률 70% (`df -h /`) — 파일함·대화 첨부가 쌓이면 가장 먼저 찬다 | 100GB 단위로 중단 없이 확장. **축소는 OS 디스크라 새 서버를 만들어 옮겨야 해서(수 시간) 하지 않음** — 절감 폭 ~$5/월 |
 | 스냅샷 백업 | 매일 03:00 KST, 3일 보관 | ~$1 | 실제 의뢰인 자료가 들어가기 시작하면 | 7일 보관 + 주 1회 장기 보관 |
 | 고정 IP · Route53 · Secrets | 그대로 | ~$5 | — | — |
+| 웹 (S3 + CloudFront) | 정적 파일 3.6MB | $1 미만 | — | — |
 | **합계** | | **~$33/월** | | 이전(t3.large·7일 보관)은 ~$80/월 |
 - 컨테이너 전체가 쓰는 메모리는 약 1.3GB 라 2GB 가 하한선입니다. 그 아래로 내리면 DB·Realtime 이 메모리 부족으로 죽습니다. 스왑 2GB 는 안전판이며 스왑을 실제로 많이 쓰기 시작하면 한 단계 올릴 때입니다.
 - t4g(ARM) 계열이 더 싸지만(t4g.small ~$14) 모든 컨테이너 이미지를 ARM 으로 바꿔야 해서 보류. 사양을 올릴 때 함께 검토.
@@ -205,16 +206,23 @@ docker exec -it supabase-db psql -U postgres   # DB 콘솔
 ## PC 앱 (Windows · Mac)
 Electron 껍데기가 배포된 웹을 그대로 띄웁니다 — 트레이·배지·운영체제 알림·자동 실행만 더해집니다. 만드는 법·서명은 `desktop/README.md`.
 
-## 웹 배포 (GitHub Pages)
-
+## 웹 배포 (AWS S3 + CloudFront)
 ```bash
-set -a && . ./.env && set +a
-bash scripts/build-web.sh --deploy    # 빌드 후 gh-pages 가지에 올림
+bash scripts/deploy-web-cloudfront.sh   # .env 로 빌드 → S3 에 올림 → CloudFront 캐시 비움 (AWS 자격 증명 필요)
 ```
+| 항목 | 값 |
+|---|---|
+| 주소 | `https://d3vlln9kgzuns9.cloudfront.net` (회사 도메인을 붙이려면 us-east-1 ACM 인증서 + Route53 별칭을 더하면 됨) |
+| CloudFront | 배포 `E2NTYXJ7GBG1S5` — HTTPS 강제, HTTP/2·3, 압축, 보안 헤더(HSTS·X-Frame-Options), 아시아 포함 요금 등급(PriceClass_200) |
+| S3 | `skynet-web-219028344147` (서울, 비공개·암호화). CloudFront 만 읽음(OAC `E3EWQ5WA9MT3MZ`) — 버킷 주소로 직접 열면 403 |
+| 화면 주소 | 없는 경로(403/404)는 `index.html` 로 돌려 앱이 화면을 고름 — `/room/…` 같은 주소를 바로 열어도 됨 |
+| 캐시 | 이름에 해시가 붙는 `_expo/`·`assets/` 는 1년, `index.html`·`sw.js`·설치 정보는 캐시 안 함 → 배포 후 새로고침하면 새 버전 |
+| 비용 | 사내 규모에서는 월 $1 미만 (CloudFront 무료 구간 1TB·1천만 요청 안) |
+
+예전 방식(GitHub Pages): `bash scripts/build-web.sh --deploy` — 하위 경로 `/-/` 로 빌드해 `gh-pages` 가지에 올림. 지금은 쓰지 않습니다.
 
 앱 설치(PWA) 정보와 서비스 워커를 붙여 줍니다. 배포 후 사용자는 Ctrl+F5로 새로고침해야 새 버전이 보입니다.
 PC 앱 설치: 크롬·엣지에서 왼쪽 메뉴 아래 또는 MY 탭의 「PC 앱으로 설치」(`src/core/install.ts`, 브라우저의 설치 요청을 받아 둠)를 누르면 주소창 없는 앱 창으로 열리고 작업표시줄에 고정됩니다. 화면·알림은 웹과 같습니다.
-주의: 무료 GitHub에서 저장소를 비공개로 바꾸면 Pages가 멈춥니다 (GitHub Pro 또는 다른 호스팅 필요).
 
 ## 안드로이드 APK
 

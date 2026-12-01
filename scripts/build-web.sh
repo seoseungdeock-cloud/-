@@ -4,8 +4,10 @@
 # 사용: bash scripts/build-web.sh [--deploy]
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BASE=${EXPO_BASE_URL:-/-}
-OUT=$(mktemp -d)/web
+# 기본은 GitHub Pages 의 하위 경로(/-). 도메인 맨 위에 올릴 때(CloudFront)는 EXPO_BASE_URL=/ 로 부릅니다.
+BASE=${EXPO_BASE_URL-/-}
+[ "$BASE" = "/" ] && BASE=""
+OUT=${WEB_OUT:-$(mktemp -d)/web}
 cd "$ROOT"
 EXPO_OFFLINE=1 EXPO_BASE_URL="$BASE" npx expo export --clear --platform web --output-dir "$OUT" >/dev/null
 # 앱 설치(PWA): 설치 정보·아이콘·서비스 워커를 첫 화면에 연결
@@ -14,7 +16,7 @@ import sys
 p, base = sys.argv[1], sys.argv[2].rstrip('/')
 s = open(p, encoding='utf-8').read()
 head = (f'<link rel="manifest" href="{base}/manifest.webmanifest"/>'
-        f'<meta name="theme-color" content="#A82235"/>'
+        f'<meta name="theme-color" content="#FFFFFF"/>'
         f'<link rel="apple-touch-icon" href="{base}/icon-maskable-192.png"/>'
         f'<meta name="apple-mobile-web-app-capable" content="yes"/>')
 body = (f"<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('{base}/sw.js',{{scope:'{base}/'}})</script>")
