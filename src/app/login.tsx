@@ -14,6 +14,8 @@ import { family, font, radius, space, tracking, useColors, useScheme } from '@/u
 
 /** 웹은 JS 드라이버, 폰은 네이티브 드라이버 (transform·opacity 전용) */
 const NATIVE = Platform.OS !== 'web';
+/** 로그인 화면 아래 저작권 표기 (해는 자동으로) */
+const COPYRIGHT = `© ${new Date().getFullYear()} SKYNET. All rights reserved.`;
 
 /** 처음 뜰 때 아래에서 살짝 떠오르며 나타나는 묶음. delay(ms)로 순서를 줍니다. */
 function Reveal({ delay = 0, children, style }: { delay?: number; children: ReactNode; style?: object }) {
@@ -155,7 +157,7 @@ function BrandPanel() {
           <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 15, lineHeight: 24, marginTop: 20, ...family.regular }}>대화, 사건, 기일, 할 일, 파일.{'\n'}흩어져 있던 업무를 한 화면에 모았습니다.</Text>
         </Reveal>
         <Reveal delay={240}>
-          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, ...family.regular }}>© SKYNET · 구성원 전용</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, ...family.regular }}>{COPYRIGHT}</Text>
         </Reveal>
       </View>
     </View>
@@ -320,7 +322,7 @@ export default function LoginScreen() {
           </View>
           {split ? null : (
             <Reveal delay={420}>
-              <Text style={{ textAlign: 'center', color: c.faint, fontSize: font.tiny, ...family.regular, paddingBottom: space.lg }}>© SKYNET · 구성원 전용</Text>
+              <Text style={{ textAlign: 'center', color: c.faint, fontSize: font.tiny, ...family.regular, paddingBottom: space.lg }}>{COPYRIGHT}</Text>
             </Reveal>
           )}
         </ScrollView>
